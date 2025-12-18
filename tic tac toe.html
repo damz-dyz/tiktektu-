@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tic Tac Toe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Orbitron', sans-serif;
+      background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+      color: #fff;
+      overflow: hidden;
+    }
+
+    .space-lobby {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      background: black;
+      z-index: 1;
+    }
+
+    .stars {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: url('https://www.transparenttextures.com/patterns/stardust.png') repeat;
+      animation: moveStars 60s linear infinite;
+      z-index: 0;
+    }
+
+    @keyframes moveStars {
+      from { background-position: 0 0; }
+      to { background-position: 1000px 1000px; }
+    }
+
+    .rocket {
+      width: 120px;
+      height: 120px;
+      background: url('https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Rocket_clip_art.svg/512px-Rocket_clip_art.svg.png') no-repeat center;
+      background-size: contain;
+      animation: float 2s ease-in-out infinite;
+      z-index: 2;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .container {
+      position: relative;
+      z-index: 3;
+      text-align: center;
+      background-color: rgba(0, 0, 50, 0.8);
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 0 20px #00ffff;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      margin: 10px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      background-color: #00bcd4;
+      color: white;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .btn:hover {
+      background-color: #0097a7;
+    }
+
+    .game-container {
+      display: none;
+      position: relative;
+      z-index: 2;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 1.2rem;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 90px);
+      grid-gap: 8px;
+      justify-content: center;
+      margin: 20px auto;
+    }
+
+    .cell {
+      width: 90px;
+      height: 90px;
+      background-color: #000;
+      border: 2px solid #00ffff;
+      font-size: 2.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #00ffff;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .cell.win {
+      background-color: #00ff00;
+      color: #000;
+    }
+
+    .reset-btn {
+      padding: 10px 20px;
+      background-color: #f44336;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .reset-btn:hover {
+      background-color: #c62828;
+    }
+
+    .popup {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 4;
+    }
+
+    .popup-content {
+      background: #222;
+      border: 2px solid #00ffff;
+      padding: 30px;
+      border-radius: 10px;
+      text-align: center;
+      color: #00ffff;
+      font-size: 1.5rem;
+    }
+
+    .popup-content button {
+      margin-top: 20px;
+      background-color: #00bcd4;
+      border: none;
+      padding: 10px 20px;
+      color: white;
+      font-size: 1rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .popup-content .cancel-btn {
+      background-color: #f44336;
+    }
+
+    .popup-content .cancel-btn:hover {
+      background-color: #c62828;
+    }
+  </style>
+</head>
+<body>
+  <div class="space-lobby" id="menu">
+    <div class="stars"></div>
+    <div class="rocket"></div>
+    <div class="container">
+      <h1>TIC TAC TOE</h1>
+      <button class="btn" onclick="startGame('two-player')">2 Player</button>
+      <button class="btn" onclick="startGame('easy')">Easy AI</button>
+      <button class="btn" onclick="startGame('medium')">Medium AI</button>
+      <button class="btn" onclick="startGame('hard')">Hard AI</button>
+    </div>
+  </div>
+
+  <div class="game-container" id="game">
+    <div class="status" id="statusText">Player X's Turn</div>
+    <div class="board" id="board"></div>
+    <button class="reset-btn" onclick="resetGame()">Reset</button>
+  </div>
+
+  <div class="popup" id="popup">
+    <div class="popup-content">
+      <div id="popupMessage">Player X wins!</div>
+      <button class="btn" onclick="resetGame()">Reset Game</button>
+      <button class="cancel-btn" onclick="backToLobby()">Back to Lobby</button>
+    </div>
+  </div>
+
+  <script>
+    const statusDiv = document.getElementById('statusText');
+    const boardDiv = document.getElementById('board');
+    const menu = document.getElementById('menu');
+    const game = document.getElementById('game');
+    const popup = document.getElementById('popup');
+    const popupMessage = document.getElementById('popupMessage');
+
+    let board = Array(9).fill(null);
+    let currentPlayer = 'X';
+    let gameActive = true;
+    let mode = 'two-player';
+
+    const winningCombos = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function startGame(selectedMode) {
+      mode = selectedMode;
+      board = Array(9).fill(null);
+      currentPlayer = 'X';
+      gameActive = true;
+      statusDiv.textContent = `Player ${currentPlayer}'s Turn`;
+      menu.style.display = 'none';
+      game.style.display = 'block';
+      renderBoard();
+    }
+
+    function renderBoard() {
+      boardDiv.innerHTML = '';
+      board.forEach((cell, i) => {
+        const cellDiv = document.createElement('div');
+        cellDiv.classList.add('cell');
+        cellDiv.textContent = cell || '';
+        cellDiv.addEventListener('click', () => handleClick(i));
+        boardDiv.appendChild(cellDiv);
+      });
+    }
+
+    function handleClick(i) {
+      if (!gameActive || board[i]) return;
+
+      board[i] = currentPlayer;
+      renderBoard();
+      let winner = checkWinner();
+      if (winner) {
+        gameActive = false;
+        popupMessage.textContent = winner === 'draw' ? "It's a Draw!" : `Player ${winner} Wins!`;
+        popup.style.display = 'flex';
+        return;
+      }
+
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      statusDiv.textContent = `Player ${currentPlayer}'s Turn`;
+
+      if (mode !== 'two-player' && currentPlayer === 'O') {
+        setTimeout(() => aiMove(), 300);
+      }
+    }
+
+    function checkWinner() {
+      const cells = document.querySelectorAll('.cell');
+      for (const [a,b,c] of winningCombos) {
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          cells[a].classList.add('win');
+          cells[b].classList.add('win');
+          cells[c].classList.add('win');
+          return board[a];
+        }
+      }
+      if (!board.includes(null)) return 'draw';
+      return null;
+    }
+
+    function resetGame() {
+      board = Array(9).fill(null);
+      currentPlayer = 'X';
+      gameActive = true;
+      statusDiv.textContent = `Player ${currentPlayer}'s Turn`;
+      popup.style.display = 'none';
+      renderBoard();
+    }
+
+    function backToLobby() {
+      board = Array(9).fill(null);
+      currentPlayer = 'X';
+      gameActive = true;
+      menu.style.display = 'flex';
+      game.style.display = 'none';
+      popup.style.display = 'none';
+    }
+
+    function aiMove() {
+      let index;
+      if (mode === 'easy') {
+        const empty = board.map((v, i) => v === null ? i : null).filter(v => v !== null);
+        index = empty[Math.floor(Math.random() * empty.length)];
+      } else if (mode === 'medium') {
+        index = findMediumMove();
+      } else if (mode === 'hard') {
+        index = minimax(board, 'O').index;
+      }
+      if (index !== undefined) {
+        handleClick(index);
+      }
+    }
+
+    function findMediumMove() {
+      for (let i = 0; i < 9; i++) {
+        if (board[i] === null) {
+          board[i] = 'O';
+          if (simulateWinner(board) === 'O') {
+            board[i] = null;
+            return i;
+          }
+          board[i] = null;
+        }
+      }
+      for (let i = 0; i < 9; i++) {
+        if (board[i] === null) {
+          board[i] = 'X';
+          if (simulateWinner(board) === 'X') {
+            board[i] = null;
+            return i;
+          }
+          board[i] = null;
+        }
+      }
+      const priority = [4, 0, 2, 6, 8, 1, 3, 5, 7];
+      return priority.find(i => board[i] === null);
+    }
+
+    function simulateWinner(tempBoard) {
+      for (const [a, b, c] of winningCombos) {
+        if (tempBoard[a] && tempBoard[a] === tempBoard[b] && tempBoard[a] === tempBoard[c]) {
+          return tempBoard[a];
+        }
+      }
+      return null;
+    }
+
+    function minimax(newBoard, player) {
+      const availSpots = newBoard.map((v, i) => v === null ? i : null).filter(v => v !== null);
+      const winner = simulateWinner(newBoard);
+      if (winner === 'X') return { score: -10 };
+      if (winner === 'O') return { score: 10 };
+      if (availSpots.length === 0) return { score: 0 };
+
+      const moves = [];
+
+      for (let i of availSpots) {
+        const move = {};
+        move.index = i;
+        newBoard[i] = player;
+
+        const result = minimax(newBoard, player === 'O' ? 'X' : 'O');
+        move.score = result.score;
+
+        newBoard[i] = null;
+        moves.push(move);
+      }
+
+      if (player === 'O') {
+        return moves.reduce((a, b) => a.score > b.score ? a : b);
+      } else {
+        return moves.reduce((a, b) => a.score < b.score ? a : b);
+      }
+    }
+  </script>
+</body>
+</html>
